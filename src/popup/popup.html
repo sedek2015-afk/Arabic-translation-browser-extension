@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <title>مترجم الفيديو العربي</title>
+  <link rel="stylesheet" href="../ui/ui.css">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <img src="../../icons/icon48.png" alt="">
+    <div class="ttl"><b>مترجم الفيديو العربي</b><small>ترجمة أي فيديو إلى العربية</small></div>
+    <label class="switch" title="تشغيل/إيقاف"><input type="checkbox" id="enabled"><span></span></label>
+  </header>
+
+  <section>
+    <h3>المرحلة</h3>
+    <div class="phases" id="phases"></div>
+    <p class="hint" id="phaseDesc"></p>
+  </section>
+
+  <section>
+    <h3>محرك الترجمة</h3>
+    <select id="engine"></select>
+    <div id="llmBox" class="row2 hidden">
+      <select id="llmProvider"></select>
+      <input id="llmModel" list="llmModels" placeholder="اسم النموذج" spellcheck="false">
+      <datalist id="llmModels"></datalist>
+    </div>
+    <div id="dialectRow" class="hidden" style="margin-top:8px"><select id="dialect" title="اللهجة"></select></div>
+    <div id="keyWarn" class="warn hidden"></div>
+    <button id="prepBuiltin" class="btn small hidden">تنزيل/تحضير نموذج المتصفح للعربية</button>
+  </section>
+
+  <section id="statusBox">
+    <h3>الحالة</h3>
+    <div id="status" class="status">جارٍ الفحص…</div>
+    <div id="ytRow" class="hidden"><label>ترجمة يوتيوب المصدر</label><select id="ytTrack"></select></div>
+    <div id="trackRow" class="hidden"><label>مصدر الترجمة</label><select id="track"></select></div>
+    <div class="progress hidden" id="prog"><div></div></div>
+  </section>
+
+  <section id="p4" class="hidden">
+    <h3>التفريغ الصوتي المباشر <span class="tag">م4</span></h3>
+    <p class="hint">للفيديوهات بلا ترجمة: يلتقط صوت هذا التبويب ويحوّله لنص ثم يترجمه.</p>
+    <button id="liveBtn" class="btn">🎙️ ابدأ التفريغ الصوتي</button>
+  </section>
+
+  <section id="p5" class="hidden">
+    <h3>تصدير ودبلجة <span class="tag">م5</span></h3>
+    <div class="row2">
+      <button id="expSrt" class="btn small">⬇️ تصدير SRT</button>
+      <button id="expVtt" class="btn small">⬇️ تصدير VTT</button>
+    </div>
+    <label class="chk"><input type="checkbox" id="ttsOn"> 🔊 دبلجة صوتية عربية</label>
+  </section>
+
+  <footer>
+    <a href="#" id="openOptions">⚙️ الإعدادات ومفاتيح API</a>
+    <span id="ver"></span>
+  </footer>
+  <script src="../shared/catalog.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

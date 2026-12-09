@@ -1,0 +1,5 @@
+test/video.mp4
+test/out/
+node_modules/
+*.zip
+__pycache__/
