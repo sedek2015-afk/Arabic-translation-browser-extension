@@ -40,7 +40,7 @@
       this.lastError = '';
       this.builtinFailed = false;
     }
-    reset() { this.memory.clear(); this.pending.clear(); this.failures = 0; this.pauseUntil = 0; this.lastError = ''; }
+    reset() { this.memory.clear(); this.pending.clear(); this.failures = 0; this.pauseUntil = 0; this.lastError = ''; this.fallback = null; }
     get(text) { return this.memory.get(text); }
 
     async request(texts, context) {
@@ -52,8 +52,17 @@
           this.ctrl.notify('المترجم المدمج غير متاح (' + e.message + ') — سيتم استخدام Google', true);
         }
       }
-      return VAT.send({ type: 'translate', texts, context, phase: s.phase,
+      if (this.fallback) return VAT.send({ type: 'translate', texts, context, phase: s.phase, forceEngine: 'google-free' });
+      const r = await VAT.send({ type: 'translate', texts, context, phase: s.phase,
         forceEngine: s.engine === 'chrome-builtin' ? 'google-free' : undefined });
+      // A paid engine / LLM failed for a non-transient reason (bad key, unknown model,
+      // no credit...): keep subtitles flowing with Google and tell the user why.
+      if (r && !r.ok && s.engine !== 'google-free' && /\b(400|401|402|403|404)\b|مفتاح|key|model|اختر|أدخل/i.test(r.error || '')) {
+        this.fallback = r.error;
+        this.ctrl.notify('⚠️ ' + r.error + ' — تم التحويل مؤقتًا إلى Google المجاني', true);
+        return VAT.send({ type: 'translate', texts, context, phase: s.phase, forceEngine: 'google-free' });
+      }
+      return r;
     }
 
     /* pick the next batch to translate */
@@ -88,7 +97,7 @@
         const r = await this.request(texts, this.contextFor(units, batch[0]));
         if (!r || !r.ok) throw new Error((r && r.error) || 'فشل الترجمة');
         r.translations.forEach((tr, i) => this.memory.set(texts[i], tr || texts[i]));
-        this.failures = 0; this.lastError = '';
+        this.failures = 0; this.lastError = this.fallback ? this.fallback + ' (تم التحويل إلى Google المجاني)' : '';
         this.ctrl.onTranslated();
       } catch (e) {
         this.failures++;

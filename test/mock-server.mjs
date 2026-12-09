@@ -35,6 +35,7 @@ const handler = (req, res) => {
     const url = new URL(req.url, 'http://x');
     if (url.pathname === '/v1/chat/completions') {
       const j = JSON.parse(body.toString());
+      if (j.model === 'bad-model') { res.writeHead(404, { ...cors, 'content-type': 'application/json' }); return res.end(JSON.stringify({ error: { message: 'The model `bad-model` does not exist or you do not have access to it.' } })); }
       const user = j.messages.find((m) => m.role === 'user').content;
       const sys = j.messages.find((m) => m.role === 'system').content;
       const arr = JSON.parse(user.slice(user.lastIndexOf('\n[') + 1));

@@ -139,10 +139,17 @@
     await chrome.storage.local.set({ settings: next });
     return next;
   }
+  // model IDs that providers have retired -> replacement
+  const RETIRED = {
+    'llama-3.3-70b-versatile': 'openai/gpt-oss-120b', 'llama-3.1-8b-instant': 'openai/gpt-oss-20b',
+    'qwen/qwen3-32b': 'qwen/qwen3.8-27b', 'gemini-2.5-flash': 'gemini-3.5-flash',
+    'gemini-2.5-flash-lite': 'gemini-3.1-flash-lite', 'gemini-2.5-pro': 'gemini-3.1-pro-preview',
+  };
   function llmModel(s) {
     const pid = s.llm.provider;
     const p = LLM_PROVIDERS[pid] || LLM_PROVIDERS.openai;
-    return (s.llm.models && s.llm.models[pid]) || p.models[0] || '';
+    const m = (s.llm.models && s.llm.models[pid]) || p.models[0] || '';
+    return RETIRED[m] || m;
   }
   function sttModel(s) {
     const p = STT_PROVIDERS[s.stt.provider] || STT_PROVIDERS.groq;
