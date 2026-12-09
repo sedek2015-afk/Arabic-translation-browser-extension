@@ -256,6 +256,7 @@
     if (!h) return false;
     // only frames that actually have a video (or live/tracks) answer popup queries
     if (msg.type.startsWith('vat:') && msg.type !== 'vat:live' && !VAT.ctrl.video && !VAT.ctrl.tracks.size) return false;
+    if (msg.type === 'vat:export' && !VAT.ctrl.tracks.size) return false;
     Promise.resolve().then(() => h(msg, sender))
       .then((r) => sendResponse({ ok: true, ...(r || {}) }), (e) => sendResponse({ ok: false, error: String(e.message || e) }));
     return true;

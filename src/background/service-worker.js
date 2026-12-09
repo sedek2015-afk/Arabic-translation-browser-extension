@@ -158,3 +158,21 @@ handlers['stt:chunk'] = async (m) => {
 };
 
 chrome.tabs.onRemoved.addListener((tabId) => { if (stt.active && tabId === stt.tabId) handlers['stt:stop'](); });
+
+/* ---- phase 5: OpenAI text-to-speech (browser voices are handled in the page) ---- */
+handlers.tts = async ({ text }) => {
+  const s = await S.getSettings();
+  const key = s.keys.openai;
+  if (!key) throw new Error('أضف مفتاح OpenAI في الإعدادات لاستخدام أصوات OpenAI');
+  const model = s.tts.openaiModel || 'gpt-4o-mini-tts';
+  const body = { model, voice: s.tts.openaiVoice || 'alloy', input: String(text).slice(0, 4000), response_format: 'mp3' };
+  if (/gpt-4o/.test(model)) body.instructions = 'Speak natural, clear Arabic in the tone of a professional dubbing artist.';
+  const r = await fetch('https://api.openai.com/v1/audio/speech', {
+    method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
+  if (!r.ok) throw new Error(`OpenAI TTS ${r.status}: ${(await r.text()).slice(0, 200)}`);
+  const bytes = new Uint8Array(await r.arrayBuffer());
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return { audio: 'data:audio/mpeg;base64,' + btoa(bin) };
+};
