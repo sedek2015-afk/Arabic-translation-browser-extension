@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "مترجم الفيديو العربي - Arabic Video Translator",
   "short_name": "مترجم الفيديو",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Translate any video in the browser to Arabic: YouTube and any site's subtitles, with free translators or LLMs (OpenAI, Claude, Gemini, DeepSeek...).",
   "minimum_chrome_version": "116",
   "icons": {
