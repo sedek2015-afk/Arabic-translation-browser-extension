@@ -198,6 +198,12 @@
         return;
       }
 
+      if (VAT.youtube && VAT.youtube.adShowing()) {
+        if (!this._adNoted) { this._adNoted = true; ov.status('⏸️ إعلان — ستبدأ الترجمة العربية بعد انتهاء الإعلان', { ms: 5000 }); }
+        ov.hide(); return;
+      }
+      this._adNoted = false;
+
       const t = this.video.currentTime;
       const idx = VAT.findUnit(this.units, t);
       this.pumpTranslations();
@@ -234,6 +240,8 @@
         lastError: this.translator.lastError,
         live: !!(this.live && Date.now() < this.live.until + 30000),
         ytTracks: VAT.youtube ? VAT.youtube.tracks : null,
+        ytChosen: VAT.youtube && VAT.youtube.chosen ? VAT.youtube.chosen.languageCode + '|' + VAT.youtube.chosen.kind : '',
+        ytAd: !!(VAT.youtube && VAT.youtube.adShowing()),
         trackLabel: t ? t.label : '',
       };
     }

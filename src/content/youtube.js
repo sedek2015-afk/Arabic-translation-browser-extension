@@ -26,12 +26,26 @@
     return list.slice().sort((a, b) => score(b, pref) - score(a, pref))[0];
   }
 
+  yt.attempts = 0; yt.lastEnable = 0;
+  VAT.youtube.adShowing = () => !!document.querySelector('.html5-video-player.ad-showing, .html5-video-player.ad-interrupting');
   VAT.youtube.request = () => window.postMessage({ __vat: 'yt-request' }, '*');
   VAT.youtube.enable = (t) => {
     if (!t) return;
     yt.chosen = t;
+    yt.lastEnable = Date.now(); yt.attempts++;
     window.postMessage({ __vat: 'yt-enable', languageCode: t.languageCode, kind: t.kind, baseUrl: t.baseUrl }, '*');
   };
+  const hasCaptionsFor = (vid) => [...VAT.ctrl.tracks.keys()].some((k) => k.startsWith(`yt:${vid}:`));
+
+  /* Watchdog: if captions for the current video haven't arrived (ad, slow player,
+   * player reset), enable them again once no ad is playing. */
+  setInterval(() => {
+    const vid = currentVideoId();
+    if (!VAT.ctrl || !VAT.settings.enabled || !yt.tracks.length || yt.videoId !== vid) return;
+    if (VAT.youtube.adShowing() || hasCaptionsFor(vid)) return;
+    if (Date.now() - yt.lastEnable < 7000 || yt.attempts >= 8) return;
+    VAT.youtube.enable(yt.chosen || choose(yt.tracks));
+  }, 2000);
 
   window.addEventListener('message', (e) => {
     if (e.source !== window || !e.data) return;
@@ -41,7 +55,7 @@
       const changed = d.videoId !== yt.videoId;
       yt.videoId = d.videoId;
       yt.tracks = d.tracks || [];
-      if (changed) VAT.ctrl && VAT.ctrl.resetTracks('yt');
+      if (changed) { yt.chosen = null; yt.attempts = 0; VAT.ctrl && VAT.ctrl.resetTracks('yt'); }
       if (!yt.tracks.length) { VAT.ctrl && VAT.ctrl.notify('لا توجد ترجمات لهذا الفيديو — استخدم المرحلة 4 (التفريغ الصوتي)'); return; }
       if (changed || !yt.chosen) VAT.youtube.enable(choose(yt.tracks));
     }
@@ -65,7 +79,7 @@
   };
 
   document.addEventListener('yt-navigate-finish', () => {
-    yt.chosen = null;
+    yt.chosen = null; yt.attempts = 0;
     VAT.ctrl && VAT.ctrl.resetTracks('yt');
     setTimeout(VAT.youtube.request, 900);
   });

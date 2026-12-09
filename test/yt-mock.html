@@ -1,0 +1,32 @@
+<!doctype html><meta charset="utf-8"><title>YouTube mock</title>
+<body style="margin:0;background:#0f0f0f;color:#fff;font-family:Roboto,Arial">
+<div style="padding:8px 16px;font-size:20px"><b style="color:red">▶</b> YouTube <small>(local mock: ad first, captions need player PO token)</small></div>
+<div id="movie_player" class="html5-video-player" style="position:relative;width:960px;height:540px;margin:0 16px;background:#000">
+  <video class="html5-main-video" width="960" height="540" muted></video>
+  <div class="ytp-caption-window-container" style="position:absolute;bottom:40px;width:100%;text-align:center"><span id="ytcap" style="background:#000c;font-size:26px"></span></div>
+  <div id="adbadge" style="position:absolute;left:10px;bottom:10px;background:#fc0;color:#000;padding:2px 8px;display:none">Sponsored · Ad</div>
+</div>
+<script>
+const P = document.getElementById('movie_player'), V = P.querySelector('video');
+const VID = new URLSearchParams(location.search).get('v');
+const AD_SECONDS = +(new URLSearchParams(location.search).get('ad') || 6);
+const MAIN = [{ languageCode: 'en', kind: '', name: { simpleText: 'English' }, baseUrl: '/api/timedtext?v=' + VID + '&lang=en' },
+              { languageCode: 'fr', kind: '', name: { simpleText: 'French' }, baseUrl: '/api/timedtext?v=' + VID + '&lang=fr' }];
+const AD = [{ languageCode: 'en', kind: '', name: { simpleText: 'English' } }];
+let ad = AD_SECONDS > 0, captionsOn = false, curTrack = null, mainTrack = null, capCues = [];
+function setAd(on) { ad = on; P.classList.toggle('ad-showing', on); document.getElementById('adbadge').style.display = on ? '' : 'none';
+  V.src = 'video.mp4'; V.currentTime = 0; V.play(); capCues = []; if (!on && mainTrack) load(mainTrack); /* a track chosen during the ad applies to the ad only */ if (on) load({ languageCode: 'en' }); }
+function load(t) {  // the real player sends its own PO token
+  const v = ad ? 'ADVIDEO123' : VID;
+  const x = new XMLHttpRequest(); x.open('GET', `/api/timedtext?v=${v}&lang=${t.languageCode}&fmt=json3&pot=TOKEN&kind=${t.kind||''}`);
+  x.onload = () => { try { capCues = JSON.parse(x.responseText).events || []; } catch (e) { capCues = []; } }; x.send();
+}
+P.getPlayerResponse = () => ({ videoDetails: { videoId: VID }, captions: { playerCaptionsTracklistRenderer: { captionTracks: MAIN } } });
+P.loadModule = () => { captionsOn = true; };
+P.getOption = (m, k) => (m === 'captions' && k === 'tracklist' && captionsOn ? (ad ? AD : MAIN) : null);
+P.setOption = (m, k, t) => { if (m === 'captions' && k === 'track') { captionsOn = true; curTrack = t; if (!ad) mainTrack = t; load(t); } };
+V.addEventListener('timeupdate', () => { const ms = V.currentTime * 1000;
+  const e = capCues.find((c) => ms >= c.tStartMs && ms < c.tStartMs + c.dDurationMs); document.getElementById('ytcap').textContent = e ? e.segs.map(s => s.utf8).join('') : ''; });
+setAd(ad);
+if (ad) setTimeout(() => setAd(false), AD_SECONDS * 1000);
+</script>

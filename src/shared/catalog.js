@@ -21,7 +21,7 @@
     { id: 'google-free', name: 'Google Translate (مجاني)', needs: [] },
     { id: 'microsoft-free', name: 'Microsoft Translator (مجاني)', needs: [] },
     { id: 'chrome-builtin', name: 'مترجم المتصفح المدمج (على الجهاز)', needs: [] },
-    { id: 'llm', name: 'نموذج لغة كبير LLM (أفضل جودة)', needs: [] },
+    { id: 'llm', name: 'نموذج لغة كبير LLM (أفضل جودة — Gemini/Groq مجانًا)', needs: [] },
     { id: 'deepl', name: 'DeepL API', needs: ['deepl'] },
     { id: 'microsoft', name: 'Azure Microsoft Translator', needs: ['microsoft'] },
     { id: 'google-cloud', name: 'Google Cloud Translation', needs: ['googleCloud'] },
@@ -37,12 +37,12 @@
       models: ['claude-haiku-4-5', 'claude-sonnet-4-5', 'claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-opus-5-5'],
       keyUrl: 'https://console.anthropic.com/settings/keys' },
     gemini: { name: 'Google Gemini', type: 'gemini', baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
-      models: ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.5-pro'],
+      models: ['gemini-3.5-flash', 'gemini-3.1-flash-lite', 'gemini-3.6-flash', 'gemini-3.8-flash', 'gemini-3.1-pro-preview'],
       keyUrl: 'https://aistudio.google.com/app/apikey' },
     deepseek: { name: 'DeepSeek', type: 'openai', baseUrl: 'https://api.deepseek.com/v1',
       models: ['deepseek-chat'], keyUrl: 'https://platform.deepseek.com/api_keys' },
     groq: { name: 'Groq', type: 'openai', baseUrl: 'https://api.groq.com/openai/v1',
-      models: ['llama-3.3-70b-versatile', 'openai/gpt-oss-120b', 'qwen/qwen3-32b'],
+      models: ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'qwen/qwen3.8-27b'],
       keyUrl: 'https://console.groq.com/keys' },
     mistral: { name: 'Mistral', type: 'openai', baseUrl: 'https://api.mistral.ai/v1',
       models: ['mistral-small-latest', 'mistral-large-latest'], keyUrl: 'https://console.mistral.ai/api-keys' },
@@ -51,7 +51,7 @@
     qwen: { name: 'Alibaba Qwen (DashScope)', type: 'openai', baseUrl: 'https://dashscope-intl.aliyuncs.com/compatible-mode/v1',
       models: ['qwen-plus', 'qwen-max', 'qwen-turbo'], keyUrl: 'https://dashscope.console.aliyun.com/apiKey' },
     openrouter: { name: 'OpenRouter (مئات النماذج)', type: 'openai', baseUrl: 'https://openrouter.ai/api/v1',
-      models: ['openai/gpt-4o-mini', 'anthropic/claude-sonnet-4.5', 'google/gemini-2.5-flash',
+      models: ['openai/gpt-4o-mini', 'anthropic/claude-sonnet-4.5', 'google/gemini-3.5-flash',
         'deepseek/deepseek-chat', 'qwen/qwen-2.5-72b-instruct', 'meta-llama/llama-3.3-70b-instruct'],
       keyUrl: 'https://openrouter.ai/keys' },
     ollama: { name: 'Ollama (محلي)', type: 'openai', baseUrl: 'http://localhost:11434/v1', noKey: true,
@@ -139,10 +139,17 @@
     await chrome.storage.local.set({ settings: next });
     return next;
   }
+  // model IDs that providers have retired -> replacement
+  const RETIRED = {
+    'llama-3.3-70b-versatile': 'openai/gpt-oss-120b', 'llama-3.1-8b-instant': 'openai/gpt-oss-20b',
+    'qwen/qwen3-32b': 'qwen/qwen3.8-27b', 'gemini-2.5-flash': 'gemini-3.5-flash',
+    'gemini-2.5-flash-lite': 'gemini-3.1-flash-lite', 'gemini-2.5-pro': 'gemini-3.1-pro-preview',
+  };
   function llmModel(s) {
     const pid = s.llm.provider;
     const p = LLM_PROVIDERS[pid] || LLM_PROVIDERS.openai;
-    return (s.llm.models && s.llm.models[pid]) || p.models[0] || '';
+    const m = (s.llm.models && s.llm.models[pid]) || p.models[0] || '';
+    return RETIRED[m] || m;
   }
   function sttModel(s) {
     const p = STT_PROVIDERS[s.stt.provider] || STT_PROVIDERS.groq;

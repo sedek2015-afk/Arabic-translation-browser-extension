@@ -71,7 +71,7 @@
       const bilingual = VAT.settings.display.bilingual;
       if (!tr && !orig) { this.box.classList.remove('on'); return; }
       this.trEl.textContent = tr || orig || '';
-      this.trEl.setAttribute('dir', tr ? 'rtl' : 'auto');
+      this.trEl.setAttribute('dir', tr && !pending ? 'rtl' : 'auto');
       const showOrig = bilingual && tr && orig && tr !== orig;
       this.origWrap.style.display = showOrig ? 'block' : 'none';
       this.origEl.textContent = showOrig ? orig : '';
