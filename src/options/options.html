@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <title>إعدادات مترجم الفيديو العربي</title>
+  <link rel="stylesheet" href="../ui/ui.css">
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+<main>
+  <header>
+    <img src="../../icons/icon128.png" alt="">
+    <div><h1>مترجم الفيديو العربي</h1><p class="hint">تُحفظ الإعدادات تلقائيًا. المفاتيح تُخزَّن محليًا في متصفحك فقط وتُرسل مباشرة إلى المزوّد.</p></div>
+    <span id="saved" class="saved">✓ تم الحفظ</span>
+  </header>
+
+  <section class="card">
+    <h2>عام</h2>
+    <div class="grid">
+      <label class="chk"><input type="checkbox" data-path="enabled"> تفعيل الإضافة</label>
+      <div><label>المرحلة</label><select data-path="phase" data-type="int" id="phase"></select></div>
+      <div><label>لغة الفيديو الأصلية</label><select data-path="sourceLang" id="sourceLang"></select></div>
+    </div>
+    <p class="hint" id="phaseHelp"></p>
+  </section>
+
+  <section class="card">
+    <h2>محرك الترجمة</h2>
+    <div class="grid">
+      <div><label>المحرك</label><select data-path="engine" id="engine"></select></div>
+      <div class="actions"><button class="btn small" id="testEngine">🧪 اختبار المحرك</button></div>
+    </div>
+    <div id="testOut" class="out hidden"></div>
+  </section>
+
+  <section class="card" id="llmCard">
+    <h2>نماذج اللغة الكبيرة (LLM)</h2>
+    <div class="grid">
+      <div><label>المزوّد</label><select data-path="llm.provider" id="llmProvider"></select></div>
+      <div><label>النموذج <small>(اختر أو اكتب أي اسم)</small></label>
+        <input id="llmModel" list="llmModels" dir="ltr" spellcheck="false"><datalist id="llmModels"></datalist></div>
+      <div><label>رابط الخادم (اختياري)</label><input id="llmBase" dir="ltr" spellcheck="false" placeholder=""></div>
+      <div><label>مفتاح المزوّد <a id="keyLink" target="_blank">احصل على مفتاح</a></label><input id="llmKey" type="password" dir="ltr" autocomplete="off"></div>
+      <div><label>درجة الحرارة <output id="tempOut"></output></label><input type="range" min="0" max="1" step="0.05" data-path="llm.temperature" data-type="float"></div>
+      <div><label>حجم الدفعة (سطر/طلب)</label><input type="number" min="1" max="80" data-path="llm.batchSize" data-type="int"></div>
+    </div>
+    <p class="hint" id="llmHint"></p>
+  </section>
+
+  <section class="card">
+    <h2>مفاتيح API</h2>
+    <div class="grid" id="keys"></div>
+    <div class="grid"><div><label>منطقة Azure Translator</label><input data-path="microsoftRegion" dir="ltr" placeholder="مثال: uaenorth"></div></div>
+  </section>
+
+  <section class="card">
+    <h2>شكل الترجمة</h2>
+    <div class="grid">
+      <div><label>حجم الخط <output id="fsOut"></output></label><input type="range" min="2.5" max="9" step="0.25" data-path="display.fontScale" data-type="float"></div>
+      <div><label>شفافية الخلفية <output id="bgOut"></output></label><input type="range" min="0" max="1" step="0.05" data-path="display.bgOpacity" data-type="float"></div>
+      <div><label>لون النص</label><input type="color" data-path="display.color"></div>
+      <div><label>الموضع</label><select data-path="display.position"><option value="bottom">أسفل الفيديو</option><option value="top">أعلى الفيديو</option></select></div>
+      <label class="chk"><input type="checkbox" data-path="display.bilingual"> عرض النص الأصلي تحت الترجمة</label>
+      <label class="chk"><input type="checkbox" data-path="display.hideNative"> إخفاء ترجمة الموقع الأصلية</label>
+      <label class="chk"><input type="checkbox" data-path="display.showPending"> عرض الأصل حتى تصل الترجمة</label>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>الترجمة الذكية <span class="tag">المرحلة 3</span></h2>
+    <div class="grid">
+      <div><label>اللهجة</label><select data-path="dialect" id="dialect"></select></div>
+    </div>
+    <label>قاموس المصطلحات (سطر لكل مصطلح: <code>source = الترجمة</code>)</label>
+    <textarea data-path="glossary" dir="auto" placeholder="seismic = زلزالي&#10;machine learning = تعلّم الآلة"></textarea>
+    <label>تعليمات إضافية للنموذج</label>
+    <textarea data-path="customPrompt" dir="auto" placeholder="مثال: الفيديو تعليمي في الجيوفيزياء، استخدم المصطلحات العلمية."></textarea>
+  </section>
+
+  <section class="card">
+    <h2>التفريغ الصوتي <span class="tag">المرحلة 4</span></h2>
+    <div class="grid">
+      <div><label>مزوّد تحويل الكلام لنص</label><select data-path="stt.provider" id="sttProvider"></select></div>
+      <div><label>النموذج</label><input data-path="stt.model" id="sttModel" list="sttModels" dir="ltr"><datalist id="sttModels"></datalist></div>
+      <div><label>طول المقطع (ثوانٍ)</label><input type="number" min="3" max="20" data-path="stt.chunkSeconds" data-type="int"></div>
+      <div><label>لغة الكلام (فارغ = تلقائي)</label><input data-path="stt.language" dir="ltr" placeholder="en"></div>
+      <div><label>حد الصمت (VAD)</label><input type="number" min="0" max="0.1" step="0.001" data-path="stt.vad" data-type="float"></div>
+    </div>
+    <p class="hint">يستخدم مفاتيح Groq أو OpenAI أو Deepgram من قسم المفاتيح.</p>
+  </section>
+
+  <section class="card">
+    <h2>الدبلجة الصوتية <span class="tag">المرحلة 5</span></h2>
+    <div class="grid">
+      <label class="chk"><input type="checkbox" data-path="tts.enabled"> تفعيل الدبلجة</label>
+      <div><label>المحرك</label><select data-path="tts.provider" id="ttsProvider">
+        <option value="browser">أصوات المتصفح (مجاني — أصوات Edge الطبيعية ممتازة)</option>
+        <option value="openai">OpenAI TTS</option></select></div>
+      <div id="voiceRow"><label>صوت المتصفح</label><select data-path="tts.voice" id="voice"></select></div>
+      <div id="oaVoiceRow"><label>صوت OpenAI</label><select data-path="tts.openaiVoice" id="oaVoice"></select></div>
+      <div id="oaModelRow"><label>نموذج OpenAI TTS</label><input data-path="tts.openaiModel" dir="ltr" list="ttsModels"><datalist id="ttsModels"><option value="gpt-4o-mini-tts"><option value="tts-1"><option value="tts-1-hd"></datalist></div>
+      <div><label>صوت الفيديو أثناء الدبلجة <output id="duckOut"></output></label><input type="range" min="0" max="1" step="0.05" data-path="tts.duck" data-type="float"></div>
+      <div><label>سرعة الصوت <output id="rateOut"></output></label><input type="range" min="0.6" max="2" step="0.05" data-path="tts.rate" data-type="float"></div>
+      <div class="actions"><button class="btn small" id="testVoice">🔊 تجربة الصوت</button></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>الذاكرة المؤقتة</h2>
+    <div class="grid">
+      <div id="cacheInfo" class="hint">…</div>
+      <div class="actions"><button class="btn small ghost" id="clearCache">🗑️ مسح الترجمات المحفوظة</button></div>
+    </div>
+  </section>
+</main>
+<script src="../shared/catalog.js"></script>
+<script src="options.js"></script>
+</body>
+</html>

@@ -2,41 +2,71 @@
   "manifest_version": 3,
   "name": "مترجم الفيديو العربي - Arabic Video Translator",
   "short_name": "مترجم الفيديو",
-  "version": "0.1.0",
-  "description": "Translate video subtitles to Arabic on YouTube with free translators or LLMs (OpenAI, Claude, Gemini, DeepSeek...).",
+  "version": "0.2.0",
+  "description": "Translate any video in the browser to Arabic: YouTube and any site's subtitles, with free translators or LLMs (OpenAI, Claude, Gemini, DeepSeek...).",
   "minimum_chrome_version": "111",
-  "icons": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
-  "permissions": ["storage"],
-  "host_permissions": ["<all_urls>"],
-  "background": { "service_worker": "src/background/service-worker.js", "type": "module" },
-  "action": { "default_popup": "src/popup/popup.html", "default_title": "مترجم الفيديو العربي" },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "permissions": [
+    "storage",
+    "unlimitedStorage"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "src/background/service-worker.js",
+    "type": "module"
+  },
+  "action": {
+    "default_popup": "src/popup/popup.html",
+    "default_title": "مترجم الفيديو العربي"
+  },
   "content_scripts": [
     {
-      "matches": ["*://*.youtube.com/*", "*://*.youtube-nocookie.com/*"],
-      "js": ["src/content/hook-main.js"],
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "src/content/hook-main.js"
+      ],
       "run_at": "document_start",
       "all_frames": true,
-      "world": "MAIN"
+      "world": "MAIN",
+      "match_about_blank": true
     },
     {
-      "matches": ["*://*.youtube.com/*", "*://*.youtube-nocookie.com/*"],
-      "js": ["src/content/yt-main.js"],
+      "matches": [
+        "*://*.youtube.com/*",
+        "*://*.youtube-nocookie.com/*"
+      ],
+      "js": [
+        "src/content/yt-main.js"
+      ],
       "run_at": "document_idle",
       "all_frames": true,
       "world": "MAIN"
     },
     {
-      "matches": ["*://*.youtube.com/*", "*://*.youtube-nocookie.com/*"],
+      "matches": [
+        "<all_urls>"
+      ],
       "js": [
         "src/shared/catalog.js",
         "src/content/core.js",
         "src/content/overlay.js",
         "src/content/translator.js",
         "src/content/youtube.js",
+        "src/content/generic.js",
         "src/content/main.js"
       ],
       "run_at": "document_idle",
       "all_frames": true
     }
-  ]
+  ],
+  "options_page": "src/options/options.html"
 }

@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><title>Test: custom player (fetch)</title>
+<body style="margin:0;background:#222;color:#fff;font-family:sans-serif">
+<h3 style="margin:8px 16px">Custom player: subtitles loaded with fetch() and drawn in a div (network-capture source)</h3>
+<div style="position:relative;width:960px;margin:0 16px">
+  <video id="v" src="video.mp4" width="960" height="540" muted controls></video>
+  <div id="cc" style="position:absolute;bottom:60px;width:100%;text-align:center;font-size:22px;color:yellow"></div>
+</div>
+<script>
+fetch('subs.vtt?player=custom').then(r => r.text()).then(t => {
+  const cues = t.split(/\n\n/).filter(b => b.includes('-->')).map(b => { const [tm, ...x] = b.split('\n'); const [a, c] = tm.split(' --> ').map(s => { const p = s.split(':'); return +p[0]*3600 + +p[1]*60 + parseFloat(p[2]); }); return { a, c, text: x.join(' ') }; });
+  const v = document.getElementById('v'), cc = document.getElementById('cc');
+  v.addEventListener('timeupdate', () => { const q = cues.find(k => v.currentTime >= k.a && v.currentTime < k.c); cc.textContent = q ? q.text : ''; });
+});
+</script>

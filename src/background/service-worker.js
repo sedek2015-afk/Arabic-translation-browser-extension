@@ -2,6 +2,7 @@
 import '../shared/catalog.js';
 import { translateBatch } from './engines.js';
 import { callLLM } from './llm.js';
+import * as cache from './cache.js';
 
 const S = globalThis.VATShared;
 const handlers = {};
@@ -17,11 +18,46 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 });
 
 /* ---- translation ---- */
+function cacheSig(s, ph, engine) {
+  const parts = [engine, s.sourceLang];
+  if (engine === 'llm') {
+    parts.push(s.llm.provider, S.llmModel(s), s.dialect);
+    if (ph >= 3) parts.push('p3', cache.hash((s.glossary || '') + '|' + (s.customPrompt || '')));
+  }
+  return parts.join('|');
+}
+
 handlers.translate = async ({ texts, context, phase, forceEngine }) => {
   const s = await S.getSettings();
   const ph = phase || s.phase;
-  const translations = await translateBatch(texts, s, { context, phase: ph, forceEngine });
-  return { translations };
+  const engine = forceEngine || s.engine;
+  if (ph < 2) return { translations: await translateBatch(texts, s, { context, phase: ph, forceEngine }) };
+
+  // Phase 2+: persistent cache
+  const sig = cacheSig(s, ph, engine);
+  const keys = texts.map((t) => sig + '|' + t);
+  let hits = [];
+  try { hits = await cache.getMany(keys); } catch { hits = []; }
+  const missIdx = texts.map((_, i) => i).filter((i) => typeof hits[i] !== 'string');
+  if (missIdx.length) {
+    const tr = await translateBatch(missIdx.map((i) => texts[i]), s, { context, phase: ph, forceEngine });
+    const entries = [];
+    missIdx.forEach((i, k) => { hits[i] = tr[k]; if (tr[k]) entries.push([keys[i], tr[k]]); });
+    cache.putMany(entries).catch(() => {});
+  }
+  return { translations: texts.map((t, i) => hits[i] || ''), cached: texts.length - missIdx.length };
+};
+
+handlers.cacheInfo = async () => ({ count: await cache.count() });
+handlers.cacheClear = async () => { await cache.clear(); return { count: 0 }; };
+
+/* fetch a subtitle file the page could not load (CORS) */
+handlers.fetchText = async ({ url }) => {
+  if (!/^https?:/i.test(url)) throw new Error('bad url');
+  const r = await fetch(url, { credentials: 'include' });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const text = await r.text();
+  return { text: text.length > 8e6 ? '' : text };
 };
 
 handlers.testEngine = async ({ text }) => {
