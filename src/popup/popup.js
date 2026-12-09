@@ -40,6 +40,8 @@ function render() {
     $('llmModels').innerHTML = P.models.map((m) => `<option value="${m}">`).join('');
     $('llmModel').value = S.llmModel(settings);
   }
+  $('dialectRow').classList.toggle('hidden', !(isLLM && settings.phase >= 3));
+  fillSelect($('dialect'), Object.entries(S.DIALECTS).map(([k, v]) => [k, 'اللهجة: ' + v]), settings.dialect);
   // key warning
   let warn = '';
   const eng = S.ENGINES.find((e) => e.id === settings.engine);
@@ -127,6 +129,7 @@ async function main() {
   $('engine').onchange = (e) => save({ engine: e.target.value });
   $('llmProvider').onchange = (e) => save({ llm: { provider: e.target.value } });
   $('llmModel').onchange = (e) => save({ llm: { models: { [settings.llm.provider]: e.target.value.trim() } } });
+  $('dialect').onchange = (e) => save({ dialect: e.target.value });
   $('track').onchange = (e) => toTab({ type: 'vat:setTrack', key: e.target.value }).then(refreshStatus);
   $('ytTrack').onchange = (e) => { const [languageCode, kind] = e.target.value.split('|'); toTab({ type: 'vat:ytTrack', languageCode, kind }); };
   $('openOptions').onclick = (e) => { e.preventDefault(); chrome.runtime.openOptionsPage(); };

@@ -131,8 +131,23 @@ export const ENGINE_FNS = {
   'chrome-builtin': googleFree, // the built-in translator runs in the page; this is its fallback
 };
 
+/* Phase 3 glossary for non-LLM engines: pre-substitute source terms with their
+ * Arabic equivalent (MT engines keep Arabic words untouched). LLMs get the glossary
+ * in the prompt instead (llm.js). */
+function applyGlossary(texts, s) {
+  const pairs = (s.glossary || '').split('\n').map((l) => l.split('=')).filter((p) => p.length === 2)
+    .map(([a, b]) => [a.trim(), b.trim()]).filter(([a, b]) => a && b)
+    .sort((x, y) => y[0].length - x[0].length);
+  if (!pairs.length) return texts;
+  const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const rx = pairs.map(([a, b]) => [new RegExp(`(^|[^\\p{L}\\p{N}])${esc(a)}(?=$|[^\\p{L}\\p{N}])`, 'giu'), b]);
+  return texts.map((t) => rx.reduce((acc, [r, b]) => acc.replace(r, (m, pre) => pre + b), t));
+}
+
 export async function translateBatch(texts, s, opts = {}) {
-  const fn = ENGINE_FNS[opts.forceEngine || s.engine] || googleFree;
-  const out = await fn(texts, s, opts);
+  const engine = opts.forceEngine || s.engine;
+  const fn = ENGINE_FNS[engine] || googleFree;
+  const input = (opts.phase || s.phase) >= 3 && engine !== 'llm' ? applyGlossary(texts, s) : texts;
+  const out = await fn(input, s, opts);
   return texts.map((t, i) => (out[i] == null ? '' : String(out[i])));
 }
