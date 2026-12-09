@@ -84,6 +84,7 @@
       <div><label>النموذج</label><input data-path="stt.model" id="sttModel" list="sttModels" dir="ltr"><datalist id="sttModels"></datalist></div>
       <div><label>طول المقطع (ثوانٍ)</label><input type="number" min="3" max="20" data-path="stt.chunkSeconds" data-type="int"></div>
       <div><label>لغة الكلام (فارغ = تلقائي)</label><input data-path="stt.language" dir="ltr" placeholder="en"></div>
+      <div id="sttBaseRow"><label>رابط خادم Whisper (للمخصص)</label><input data-path="stt.baseUrl" dir="ltr" placeholder="http://localhost:8000/v1"></div>
       <div><label>حد الصمت (VAD)</label><input type="number" min="0" max="0.1" step="0.001" data-path="stt.vad" data-type="float"></div>
     </div>
     <p class="hint">يستخدم مفاتيح Groq أو OpenAI أو Deepgram من قسم المفاتيح.</p>

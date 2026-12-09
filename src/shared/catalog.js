@@ -68,6 +68,8 @@
       models: ['gpt-4o-mini-transcribe', 'gpt-4o-transcribe', 'whisper-1'], keyName: 'openai' },
     deepgram: { name: 'Deepgram', url: 'https://api.deepgram.com/v1/listen',
       models: ['nova-3', 'nova-2'], keyName: 'deepgram' },
+    custom: { name: 'مخصص (Whisper متوافق مع OpenAI)', url: '',
+      models: ['whisper-1', 'Systran/faster-whisper-large-v3'], keyName: 'custom' },
   };
 
   const DIALECTS = {
@@ -112,7 +114,7 @@
     dialect: 'msa',
     glossary: '',
     customPrompt: '',
-    stt: { provider: 'groq', model: '', chunkSeconds: 6, language: '', vad: 0.004 },
+    stt: { provider: 'groq', model: '', chunkSeconds: 6, language: '', vad: 0.004, baseUrl: '' },
     tts: { enabled: false, provider: 'browser', voice: '', openaiVoice: 'alloy',
       openaiModel: 'gpt-4o-mini-tts', duck: 0.2, rate: 1.0 },
   };

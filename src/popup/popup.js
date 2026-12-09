@@ -121,7 +121,8 @@ async function exportSubs(format) {
 
 async function main() {
   settings = await S.getSettings();
-  [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  const forced = +new URLSearchParams(location.search).get('tabId'); // used by the e2e test
+  [tab] = forced ? [await chrome.tabs.get(forced)] : await chrome.tabs.query({ active: true, currentWindow: true });
   $('ver').textContent = 'v' + chrome.runtime.getManifest().version;
   render();
 

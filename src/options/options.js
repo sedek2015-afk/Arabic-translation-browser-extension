@@ -71,6 +71,7 @@ function refreshDynamic() {
   const SP = S.STT_PROVIDERS[settings.stt.provider];
   $('sttModels').innerHTML = SP.models.map((m) => `<option value="${m}">`).join('');
   $('sttModel').placeholder = SP.models[0];
+  $('sttBaseRow').classList.toggle('hidden', settings.stt.provider !== 'custom');
 
   const browser = settings.tts.provider === 'browser';
   $('voiceRow').classList.toggle('hidden', !browser);

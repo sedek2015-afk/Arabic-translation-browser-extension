@@ -153,7 +153,7 @@
     /* ---------- render loop ---------- */
     rebuild() {
       const t = this.activeTrack;
-      this.units = t ? VAT.buildUnits(t.cues, VAT.settings.phase) : [];
+      this.units = t ? VAT.buildUnits(t.cues, t.meta.noGroup ? 1 : VAT.settings.phase) : [];
       if (t && t.isArabic) this.units.forEach((u) => this.translator.memory.set(u.text, u.text));
       this.dirty = false; this.curIdx = -1;
     }

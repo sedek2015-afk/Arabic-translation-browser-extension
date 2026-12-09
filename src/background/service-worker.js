@@ -3,6 +3,7 @@ import '../shared/catalog.js';
 import { translateBatch } from './engines.js';
 import { callLLM } from './llm.js';
 import * as cache from './cache.js';
+import { transcribe } from './stt.js';
 
 const S = globalThis.VATShared;
 const handlers = {};
@@ -81,3 +82,79 @@ handlers.status = async ({ active, count }, sender) => {
   await chrome.action.setBadgeText({ tabId, text: active ? (count > 999 ? '999+' : String(count || 'ع')) : '' });
   return {};
 };
+
+/* ---- phase 4: live transcription of tab audio ---- */
+const OFFSCREEN = 'src/offscreen/offscreen.html';
+let stt = { active: false, tabId: null, prompt: '', ctx: [], seq: 0, next: 1, results: new Map() };
+
+async function hasOffscreen() {
+  if (chrome.offscreen.hasDocument) return chrome.offscreen.hasDocument();
+  const ctxs = await chrome.runtime.getContexts({ contextTypes: ['OFFSCREEN_DOCUMENT'] });
+  return ctxs.length > 0;
+}
+async function ensureOffscreen() {
+  if (await hasOffscreen()) return;
+  await chrome.offscreen.createDocument({ url: OFFSCREEN, reasons: ['USER_MEDIA'],
+    justification: 'Capture tab audio for live speech-to-text translation' });
+}
+const toOffscreen = (msg) => chrome.runtime.sendMessage({ target: 'offscreen', ...msg });
+const toTab = (tabId, msg) => chrome.tabs.sendMessage(tabId, msg).catch(() => {});
+
+handlers['stt:start'] = async ({ tabId, streamId }) => {
+  const s = await S.getSettings();
+  if (s.phase < 4) throw new Error('اختر المرحلة 4 أو 5 أولًا');
+  const P = S.STT_PROVIDERS[s.stt.provider];
+  if (s.stt.provider !== 'custom' && !s.keys[P.keyName]) throw new Error(`أضف مفتاح ${P.name} في الإعدادات لاستخدام التفريغ الصوتي`);
+  if (stt.active) await handlers['stt:stop']();
+  await ensureOffscreen();
+  stt = { active: true, tabId, prompt: '', ctx: [], seq: 0, next: 1, results: new Map() };
+  let r;
+  for (let i = 0; i < 5; i++) { // the document may need a moment to register its listener
+    r = await toOffscreen({ type: 'start', streamId, chunkSeconds: s.stt.chunkSeconds, vad: s.stt.vad }).catch((e) => ({ ok: false, error: e.message }));
+    if (r && r.ok) break;
+    await new Promise((res) => setTimeout(res, 150));
+  }
+  if (!r || !r.ok) { stt.active = false; throw new Error((r && r.error) || 'تعذر التقاط الصوت'); }
+  toTab(tabId, { type: 'vat:live', state: 'start', chunkSeconds: s.stt.chunkSeconds });
+  return {};
+};
+
+handlers['stt:stop'] = async () => {
+  const tabId = stt.tabId;
+  stt.active = false;
+  try { await toOffscreen({ type: 'stop' }); } catch {}
+  try { if (await hasOffscreen()) await chrome.offscreen.closeDocument(); } catch {}
+  if (tabId != null) toTab(tabId, { type: 'vat:live', state: 'stop' });
+  return {};
+};
+
+handlers['stt:state'] = async () => ({ active: stt.active, tabId: stt.tabId });
+handlers['stt:ended'] = async () => handlers['stt:stop']();
+
+async function processChunk(session, { audio, mime, startedAt, endedAt }) {
+  const s = await S.getSettings();
+  const original = await transcribe(audio, mime, s, session.prompt);
+  if (!original) return null;
+  session.prompt = (session.prompt + ' ' + original).slice(-300);
+  const [translated] = await translateBatch([original], s, { phase: s.phase, context: session.ctx.slice(-3) });
+  session.ctx.push({ src: original, tr: translated });
+  return { original, translated, chunkMs: endedAt - startedAt, endedAt };
+}
+
+handlers['stt:chunk'] = async (m) => {
+  if (!stt.active) return {};
+  const session = stt;
+  const id = ++session.seq;
+  session.results.set(id, processChunk(session, m).catch((e) => ({ error: e.message })));
+  // deliver results in order
+  while (session.results.has(session.next)) {
+    const r = await session.results.get(session.next);
+    session.results.delete(session.next); session.next++;
+    if (!r || session !== stt || !stt.active) continue;
+    if (r.error) toTab(session.tabId, { type: 'vat:live', error: r.error });
+    else toTab(session.tabId, { type: 'vat:live', ...r, lagMs: Date.now() - r.endedAt });
+  }
+  return {};
+};
+
+chrome.tabs.onRemoved.addListener((tabId) => { if (stt.active && tabId === stt.tabId) handlers['stt:stop'](); });
