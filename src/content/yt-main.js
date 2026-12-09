@@ -31,11 +31,22 @@
     if (r) window.postMessage({ __vat: 'yt-tracks', ...r }, '*');
   }
 
+  const adShowing = (p) => !!p && p.classList && (p.classList.contains('ad-showing') || p.classList.contains('ad-interrupting'));
+  let enableSeq = 0;
+
   async function enable(languageCode, kind, baseUrl) {
-    const p = player();
+    const my = ++enableSeq;
+    let p = player();
     if (!p) return;
+    // During an ad the captions API acts on the AD: wait until the real video plays.
+    for (let i = 0; adShowing(p) && i < 1200; i++) {
+      await new Promise((r) => setTimeout(r, 500));
+      if (my !== enableSeq) return;
+      p = player();
+    }
     try { p.loadModule && p.loadModule('captions'); } catch (e) {}
     for (let i = 0; i < 20; i++) {
+      if (my !== enableSeq || adShowing(p)) return; // superseded, or an ad started again (watchdog retries)
       try {
         const list = (p.getOption && p.getOption('captions', 'tracklist')) || [];
         const t = list.find((x) => x.languageCode === languageCode && (!!x.kind) === (kind === 'asr')) ||

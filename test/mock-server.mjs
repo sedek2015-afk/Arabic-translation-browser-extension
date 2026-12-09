@@ -1,6 +1,7 @@
 // Local test server: static files from test/ + mock OpenAI-compatible endpoints.
 // Usage: node test/mock-server.mjs [port]
 import http from 'node:http';
+import https from 'node:https';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -24,7 +25,7 @@ const tr = (t) => AR[t] || 'ترجمة: ' + t;
 export const log = [];
 const types = { '.html': 'text/html; charset=utf-8', '.vtt': 'text/vtt', '.srt': 'application/x-subrip', '.mp4': 'video/mp4', '.js': 'text/javascript', '.xml': 'application/ttml+xml' };
 
-http.createServer((req, res) => {
+const handler = (req, res) => {
   const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*' };
   if (req.method === 'OPTIONS') { res.writeHead(204, cors); return res.end(); }
   let body = [];
@@ -47,6 +48,19 @@ http.createServer((req, res) => {
       res.writeHead(200, { ...cors, 'content-type': 'application/json' });
       return res.end(JSON.stringify({ text: 'This is a live transcription test.' }));
     }
+    if (url.pathname === '/watch') { req.url = '/yt-mock.html'; url.pathname = '/yt-mock.html'; }
+    if (url.pathname === '/api/timedtext') {
+      const v = url.searchParams.get('v'), lang = url.searchParams.get('lang');
+      console.log('[mock-yt] timedtext', v, lang, url.searchParams.get('pot') ? 'pot' : 'NO-POT');
+      res.writeHead(200, { ...cors, 'content-type': 'application/json; charset=UTF-8' });
+      if (!url.searchParams.get('pot')) return res.end(''); // like real YouTube: empty without PO token
+      const lines = v === 'ADVIDEO123' ? [[0, 6000, 'people perceive you. Once']] : [
+        [500, 2500, 'Welcome back to the channel.'], [3000, 2500, 'Today we are going to talk about'],
+        [5500, 2500, 'how seismic waves travel through the Earth.'], [8000, 3000, "First, let's look at P-waves and S-waves."],
+        [11000, 3000, 'P-waves are faster than S-waves.'], [14000, 3000, 'They can travel through solids and liquids,'],
+        [17000, 3000, 'while S-waves only travel through solids.'], [20000, 4000, 'Thanks for watching, and see you next time!']];
+      return res.end(JSON.stringify({ wireMagic: 'pb3', events: lines.map(([t, d, x]) => ({ tStartMs: t, dDurationMs: d, segs: [{ utf8: x }] })) }));
+    }
     if (url.pathname === '/__log') { res.writeHead(200, { ...cors, 'content-type': 'application/json' }); return res.end(JSON.stringify(log)); }
     const f = path.join(dir, path.normalize(url.pathname).replace(/^(\.\.[/\\])+/, '') || 'index.html');
     fs.stat(f, (err, st) => {
@@ -63,4 +77,10 @@ http.createServer((req, res) => {
       fs.createReadStream(f).pipe(res);
     });
   });
-}).listen(port, () => console.log('test server on http://localhost:' + port));
+};
+http.createServer(handler).listen(port, () => console.log('test server on http://localhost:' + port));
+// optional HTTPS (used to impersonate www.youtube.com via --host-resolver-rules)
+if (process.env.TLS_KEY && process.env.TLS_CERT) {
+  https.createServer({ key: fs.readFileSync(process.env.TLS_KEY), cert: fs.readFileSync(process.env.TLS_CERT) }, handler)
+    .listen(port + 1, () => console.log('https on ' + (port + 1)));
+}

@@ -71,7 +71,9 @@ async function refreshStatus() {
   }
   let lines = [];
   lines.push(st.hasVideo ? '🎬 تم العثور على فيديو' : '🎬 لا يوجد فيديو ظاهر');
+  if (st.ytAd) lines.push('⏸️ إعلان يعمل الآن — ستبدأ الترجمة بعد انتهائه');
   if (st.trackLabel) lines.push(`📄 ${st.trackLabel}`);
+  else if (st.ytTracks && st.ytTracks.length && !st.ytAd) lines.push('⏳ جارٍ تحميل ترجمة يوتيوب…');
   else if (settings.phase === 1 && !/youtube/.test(st.frame)) lines.push('المرحلة 1 تعمل على يوتيوب فقط — اختر المرحلة 2+ لأي موقع.');
   else lines.push('لا توجد ترجمة مكتشفة بعد — فعّل الترجمة (CC) في المشغل' + (settings.phase >= 4 ? ' أو استخدم التفريغ الصوتي.' : '، أو اختر المرحلة 4.'));
   if (st.units) lines.push(`✅ تُرجم ${st.translated} من ${st.units}`);
@@ -93,7 +95,8 @@ async function refreshStatus() {
   if (yt.length >= 2) {
     const cur = tr.find((t) => t.key === st.activeKey);
     fillSelect($('ytTrack'), yt.map((t) => [t.languageCode + '|' + t.kind, t.name + (t.kind === 'asr' ? ' (تلقائية)' : '')]));
-    if (cur) { const m = cur.key.split(':'); $('ytTrack').value = m[2] + '|' + m[3]; }
+    if (cur && cur.key.startsWith('yt:')) { const m = cur.key.split(':'); $('ytTrack').value = m[2] + '|' + m[3]; }
+    else if (st.ytChosen) $('ytTrack').value = st.ytChosen;
   }
 }
 
