@@ -1,1 +1,5 @@
-# Arabic-translation-browser-extension
+# مترجم الفيديو العربي — Arabic Video Translator
+
+إضافة متصفح (Chrome / Microsoft Edge) لترجمة الفيديوهات إلى العربية.
+
+> قيد التطوير — المرحلة 1: ترجمة ترجمات يوتيوب.
